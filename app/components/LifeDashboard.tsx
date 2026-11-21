@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { DashboardDrilldown, type DashboardDrilldownData, type DrilldownItem, type DrilldownTone } from './DashboardDrilldown';
 import { DashboardCalendarDrilldown, type OverviewCalendarDay, type OverviewCalendarDrilldownData, type OverviewCalendarPanel } from './DashboardCalendarDrilldown';
+import { completedActivityInPeriod } from '../lib/dashboard-activity';
 import type { DeadlineEvent } from '../lib/deadline-store';
 import type { SleepRecord } from '../lib/sleep-store';
 import type { TaskDeletionEvent } from '../lib/task-deletion-store';
@@ -371,8 +372,9 @@ function periodMetrics(period: CampaignPeriod, tasks: DashboardTask[], events: D
   const trackedMinutes = trackedTasks.reduce((sum, task) => sum + intervalMinutes(task, period, now), 0);
   const learningMinutes = trackedTasks.filter((task) => LEARNING_TYPE_PATTERN.test(task.taskType)).reduce((sum, task) => sum + intervalMinutes(task, period, now), 0);
   const completedTasks = tasks.filter((task) => inPeriod(task.completedAt, period));
-  const completedFitness = completedTasks.filter((task) => FITNESS_TYPE_PATTERN.test(task.taskType)).length;
-  const completedMeditation = completedTasks.filter((task) => MEDITATION_TYPE_PATTERN.test(task.taskType)).length;
+  const completedActivities = tasks.filter((task) => completedActivityInPeriod(task, period));
+  const completedFitness = completedActivities.filter((task) => FITNESS_TYPE_PATTERN.test(task.taskType)).length;
+  const completedMeditation = completedActivities.filter((task) => MEDITATION_TYPE_PATTERN.test(task.taskType)).length;
   const cancellations = deletionEvents.filter((event) => inPeriod(event.deletedAt, period));
   const elapsedDays = elapsedCalendarDays(period, now);
   const equivalentWeeks = Math.max(1, elapsedDays / 7);
@@ -600,8 +602,8 @@ export function LifeDashboard({ goalRadar, username, now, tasks, sleepRecords, d
     { id: 'tracked', code: 'ACTION TIME', label: '区间总行动时长', value: formatDuration(metrics.trackedMinutes), unit: '', note: '任务行动时长累计', tone: 'purple' },
     { id: 'active', code: 'ACTIVE DAYS', label: '任务活跃天数', value: String(metrics.activeMissionDays), unit: `/${metrics.elapsedDays}`, note: '有行动或完成记录', tone: 'blue' },
     { id: 'learning', code: 'STUDY / WEEK', label: '平均周学习时长', value: formatDuration(metrics.learningWeeklyMinutes), unit: '', note: `按 ${metrics.equivalentWeeks.toFixed(1)} 周折算`, tone: 'purple' },
-    { id: 'fitness', code: 'FITNESS / WEEK', label: '平均周健身次数', value: formatWeeklyCount(metrics.fitnessWeeklyCount), unit: '次', note: '仅计已完成运动任务', tone: 'yellow' },
-    { id: 'meditation', code: 'MEDITATE / WEEK', label: '平均周冥想次数', value: formatWeeklyCount(metrics.meditationWeeklyCount), unit: '次', note: '仅计已完成冥想任务', tone: 'blue' },
+    { id: 'fitness', code: 'FITNESS / WEEK', label: '平均周健身次数', value: formatWeeklyCount(metrics.fitnessWeeklyCount), unit: '次', note: '已完成运动 · 按开始日期统计', tone: 'yellow' },
+    { id: 'meditation', code: 'MEDITATE / WEEK', label: '平均周冥想次数', value: formatWeeklyCount(metrics.meditationWeeklyCount), unit: '次', note: '已完成冥想 · 按开始日期统计', tone: 'blue' },
     { id: 'cancelled', code: 'CANCEL RATE', label: '任务取消率', value: metrics.cancellationRate.toFixed(1), unit: '%', note: metrics.cancellationCount ? `${metrics.cancellationCount} 次取消留痕` : '暂无取消留痕', tone: 'red' },
   ];
   const overviewCalendarData = (() => {
@@ -613,8 +615,8 @@ export function LifeDashboard({ goalRadar, username, now, tasks, sleepRecords, d
       tracked: { index: 'V03', title: 'ACTION TIME', metricLabel: 'STACKED TRACKED TIME', formula: 'DAILY SUM OF IN-PROGRESS AND COMPLETED MISSION INTERVALS · CONCURRENT MISSIONS STACK', accent: 'purple', trendTitle: 'DAILY ACTION TIME' },
       active: { index: 'V04', title: 'ACTIVE DAYS', metricLabel: 'MISSION-ACTIVE DAYS', formula: 'PIN = AT LEAST ONE TRACKED ACTION OR COMPLETION RECORD ON THAT LOCAL DATE', accent: 'blue' },
       learning: { index: 'V05', title: 'STUDY / WEEK', metricLabel: 'AVERAGE WEEKLY STUDY TIME', formula: `DAILY TRACKED TIME FOR 学业/学习/复习/考试/阅读/证书/课程 · PERIOD TOTAL ÷ ${metrics.equivalentWeeks.toFixed(1)} WEEKS`, accent: 'purple', trendTitle: 'DAILY STUDY TIME' },
-      fitness: { index: 'V06', title: 'FITNESS / WEEK', metricLabel: 'AVERAGE WEEKLY FITNESS', formula: 'CHECK = ONE OR MORE FITNESS MISSIONS COMPLETED ON THAT LOCAL DATE', accent: 'yellow' },
-      meditation: { index: 'V07', title: 'MEDITATE / WEEK', metricLabel: 'AVERAGE WEEKLY MEDITATION', formula: 'CHECK = ONE OR MORE MEDITATION MISSIONS COMPLETED ON THAT LOCAL DATE', accent: 'blue' },
+      fitness: { index: 'V06', title: 'FITNESS / WEEK', metricLabel: 'AVERAGE WEEKLY FITNESS', formula: 'CHECK = ONE OR MORE COMPLETED FITNESS MISSIONS STARTED ON THAT LOCAL DATE', accent: 'yellow' },
+      meditation: { index: 'V07', title: 'MEDITATE / WEEK', metricLabel: 'AVERAGE WEEKLY MEDITATION', formula: 'CHECK = ONE OR MORE COMPLETED MEDITATION MISSIONS STARTED ON THAT LOCAL DATE', accent: 'blue' },
       cancelled: { index: 'V08', title: 'CANCELLATION RATE', metricLabel: 'TASK CANCELLATION RATE', formula: 'CANCELLED TASKS ÷ CURRENT MISSIONS AND CANCELLATION LOGS · ZERO STAYS BLANK', accent: 'orange' },
     };
     const selectedConfig = config[overviewDrilldown];
@@ -630,8 +632,9 @@ export function LifeDashboard({ goalRadar, username, now, tasks, sleepRecords, d
       const learningMinutes = future ? 0 : tasks.filter((task) => LEARNING_TYPE_PATTERN.test(task.taskType)).reduce((sum, task) => sum + intervalMinutes(task, dayPeriod, now), 0);
       const hasWakeRecord = !future && sleepRecords.some((record) => inPeriod(record.wakeAt, dayPeriod));
       const awakeMetrics = hasWakeRecord ? awakeWindowMetrics(tasks, sleepRecords, dayPeriod, now) : null;
-      const fitnessCount = dayCompletions.filter((task) => FITNESS_TYPE_PATTERN.test(task.taskType)).length;
-      const meditationCount = dayCompletions.filter((task) => MEDITATION_TYPE_PATTERN.test(task.taskType)).length;
+      const dayActivities = tasks.filter((task) => completedActivityInPeriod(task, dayPeriod));
+      const fitnessCount = dayActivities.filter((task) => FITNESS_TYPE_PATTERN.test(task.taskType)).length;
+      const meditationCount = dayActivities.filter((task) => MEDITATION_TYPE_PATTERN.test(task.taskType)).length;
       const dayCancellations = taskDeletionEvents.filter((event) => inPeriod(event.deletedAt, dayPeriod));
       const cancellationCount = dayCancellations.length;
       const active = !future && (trackedMinutes > 0 || dayCompletions.length > 0);
