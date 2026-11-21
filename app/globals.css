@@ -336,7 +336,7 @@ html:has(.view-table),html:has(.view-calendar),html:has(.view-sleep .sleep-rhyth
 .view-sleep.app-shell:has(.sleep-rhythm-map:not(.is-expanded)) .sleep-rhythm-map { min-height:0; display:flex; flex-direction:column; }
 .view-sleep .sleep-rhythm-log { align-self:start; height:auto; }
 .view-sleep.app-shell:has(.sleep-rhythm-map:not(.is-expanded)) .sleep-rhythm-map>header,.view-sleep.app-shell:has(.sleep-rhythm-map:not(.is-expanded)) .sleep-rhythm-legend,.view-sleep.app-shell:has(.sleep-rhythm-map:not(.is-expanded)) .sleep-rhythm-axis,.view-sleep.app-shell:has(.sleep-rhythm-map:not(.is-expanded)) .sleep-rhythm-expand { flex-shrink:0; }
-.view-sleep.app-shell:has(.sleep-rhythm-map:not(.is-expanded)) .sleep-rhythm-expand { margin-bottom:12px; }
+.view-sleep.app-shell:has(.sleep-rhythm-map:not(.is-expanded)) .sleep-rhythm-expand { margin-bottom:22px; }
 .view-sleep.app-shell:has(.sleep-rhythm-map:not(.is-expanded)) .sleep-rhythm-list { flex:1 1 auto; min-height:0; overflow:auto; }
 @media (max-width:1000px) {
   .view-table.app-shell { height:auto; max-height:none; display:block; overflow:visible; }
@@ -921,7 +921,7 @@ html::-webkit-scrollbar-thumb:hover,body::-webkit-scrollbar-thumb:hover,.game-me
 .sleep-rhythm-workbench { display:grid; grid-template-columns:minmax(0,1fr) minmax(285px,.34fr); align-items:start; gap:18px; }
 .sleep-rhythm-workbench:has(.sleep-rhythm-map.is-compact) { grid-template-columns:minmax(0,1fr); }
 .sleep-rhythm-workbench:has(.sleep-rhythm-map.is-compact) .sleep-rhythm-log { display:none; }
-.sleep-rhythm-map { min-width:0; overflow:hidden; background:rgba(255,253,242,.96); border:4px solid var(--ink); box-shadow:var(--shadow-loud); clip-path:polygon(0 0,100% 0,99% 98%,2% 100%,0 94%); }.sleep-rhythm-map>header { display:flex; justify-content:space-between; gap:24px; padding:19px 21px 16px; color:var(--paper); background:var(--ink); border-bottom:5px solid var(--color-signal); }.sleep-rhythm-map>header span { display:block; margin-bottom:6px; color:var(--color-signal); font:1000 9px/1 var(--font-ui); letter-spacing:.13em; }.sleep-rhythm-map h3 { margin:0; font:italic 1000 28px/1 var(--font-display); letter-spacing:.015em; }.sleep-rhythm-map>header p { max-width:315px; margin:2px 0 0; color:#d8d2b6; font:700 10px/1.5 var(--font-body); text-align:right; }
+.sleep-rhythm-map { min-width:0; overflow:hidden; background:rgba(255,253,242,.96); border:4px solid var(--ink); box-shadow:var(--shadow-loud); clip-path:polygon(0 0,100% 0,99% calc(100% - 10px),2% 100%,0 calc(100% - 24px)); }.sleep-rhythm-map>header { display:flex; justify-content:space-between; gap:24px; padding:19px 21px 16px; color:var(--paper); background:var(--ink); border-bottom:5px solid var(--color-signal); }.sleep-rhythm-map>header span { display:block; margin-bottom:6px; color:var(--color-signal); font:1000 9px/1 var(--font-ui); letter-spacing:.13em; }.sleep-rhythm-map h3 { margin:0; font:italic 1000 28px/1 var(--font-display); letter-spacing:.015em; }.sleep-rhythm-map>header p { max-width:315px; margin:2px 0 0; color:#d8d2b6; font:700 10px/1.5 var(--font-body); text-align:right; }
 .sleep-rhythm-legend { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 20px 10px; color:#514f43; border-bottom:2px solid var(--ink); font:1000 9px/1 var(--font-ui); letter-spacing:.08em; }.sleep-rhythm-legend>span { display:flex; align-items:center; gap:6px; }.sleep-rhythm-legend i { display:inline-block; width:17px; height:9px; background:var(--color-blue); border:1px solid var(--ink); box-shadow:2px 2px 0 var(--ink); }.sleep-rhythm-legend b { color:var(--ink); }.sleep-rhythm-legend small { color:#737061; font:1000 8px/1 var(--font-ui); letter-spacing:.1em; }
 .sleep-rhythm-map { --rhythm-track-left:225px; --rhythm-track-right:72px; }
 .sleep-rhythm-axis { position:relative; height:11px; margin:12px var(--rhythm-track-right) 8px var(--rhythm-track-left); color:#5f5d51; font:1000 9px/1 var(--font-ui); letter-spacing:.08em; }.sleep-rhythm-axis>* { position:absolute; top:0; transform:translateX(-50%); }.sleep-rhythm-axis>*:nth-child(1) { left:0; }.sleep-rhythm-axis>*:nth-child(2) { left:12.5%; }.sleep-rhythm-axis>*:nth-child(3) { left:25%; }.sleep-rhythm-axis>*:nth-child(4) { left:37.5%; }.sleep-rhythm-axis>*:nth-child(5) { left:50%; }.sleep-rhythm-axis>*:nth-child(6) { left:62.5%; }.sleep-rhythm-axis>*:nth-child(7) { left:75%; }.sleep-rhythm-axis>*:nth-child(8) { left:87.5%; }.sleep-rhythm-axis>*:nth-child(9) { left:100%; }.sleep-rhythm-axis strong { color:var(--ink); }
@@ -1013,7 +1013,7 @@ html::-webkit-scrollbar-thumb:hover,body::-webkit-scrollbar-thumb:hover,.game-me
 .sleep-rhythm-mean-layer .mean-sleep { left:var(--mean-sleep); background:var(--ink); box-shadow:1px 0 0 rgba(255,253,242,.35); }
 .sleep-rhythm-mean-layer .mean-wake { left:var(--mean-wake); background:repeating-linear-gradient(to bottom,var(--color-signal-deep) 0 5px,rgba(17,18,15,.45) 5px 7px); transform:rotate(-.1deg); }
 .sleep-rhythm-block { z-index:3; }
-.sleep-rhythm-expand { width:calc(100% - 28px); min-height:45px; display:flex; align-items:center; justify-content:center; gap:12px; margin:0 14px 22px; color:var(--paper); background:var(--ink); border:2px solid var(--ink); box-shadow:4px 4px 0 var(--color-signal); font-family:var(--font-ui); cursor:pointer; }
+.sleep-rhythm-expand { width:calc(100% - 28px); min-height:45px; display:flex; align-items:center; justify-content:center; gap:12px; margin:0 14px 28px; color:var(--paper); background:var(--ink); border:2px solid var(--ink); box-shadow:4px 4px 0 var(--color-signal); font-family:var(--font-ui); cursor:pointer; }
 .sleep-rhythm-expand span { font:800 11px/1.2 var(--font-body); }
 .sleep-rhythm-expand strong { color:var(--color-signal); font:1000 9px/1 var(--font-ui); letter-spacing:.09em; }
 .sleep-rhythm-expand:hover,.sleep-rhythm-expand:focus-visible { color:var(--ink); background:var(--color-signal); outline:3px solid var(--ink); outline-offset:2px; transform:translate(-2px,-2px); box-shadow:6px 6px 0 var(--ink); }
@@ -1033,7 +1033,9 @@ html::-webkit-scrollbar-thumb:hover,body::-webkit-scrollbar-thumb:hover,.game-me
 .sleep-compact-field { fill:#f5f1dc; }
 .sleep-compact-gridline { stroke:rgba(17,18,15,.2); stroke-width:1; stroke-dasharray:3 6; }
 .sleep-compact-column { stroke:rgba(17,18,15,.09); stroke-width:1; }
+.sleep-compact-column.is-empty { stroke:rgba(17,18,15,.16); stroke-dasharray:2 5; }
 .sleep-compact-hover-column { fill:rgba(247,226,27,.14); stroke:var(--yellow); stroke-width:1; pointer-events:none; }
+.sleep-compact-hover-column.is-empty { fill:rgba(17,18,15,.04); stroke:rgba(17,18,15,.35); stroke-dasharray:3 3; }
 .sleep-compact-average { stroke-width:1.5; stroke-dasharray:9 5; }
 .sleep-compact-average.sleep { stroke:var(--blue); }
 .sleep-compact-average.wake { stroke:var(--ink); }
@@ -1044,6 +1046,7 @@ html::-webkit-scrollbar-thumb:hover,body::-webkit-scrollbar-thumb:hover,.game-me
 .sleep-compact-line.wake { stroke:var(--ink); }
 .sleep-compact-hover-markers { pointer-events:none; }
 .sleep-compact-hover-span { stroke:var(--ink); stroke-width:2; stroke-dasharray:4 3; }
+.sleep-compact-hover-empty-line { stroke:rgba(17,18,15,.48); stroke-width:1.5; stroke-dasharray:3 4; }
 .sleep-compact-hover-ring { fill:var(--paper); stroke:var(--yellow); stroke-width:3; }
 .sleep-compact-hover-point { stroke:var(--ink); stroke-width:1.5; }
 .sleep-compact-hover-point.sleep { fill:var(--blue); }
@@ -1058,11 +1061,14 @@ html::-webkit-scrollbar-thumb:hover,body::-webkit-scrollbar-thumb:hover,.game-me
 .theme-night .sleep-compact-field { fill:#24271e; }
 .theme-night .sleep-compact-gridline { stroke:rgba(238,234,203,.2); }
 .theme-night .sleep-compact-column { stroke:rgba(238,234,203,.09); }
+.theme-night .sleep-compact-column.is-empty { stroke:rgba(238,234,203,.18); }
 .theme-night .sleep-compact-hover-column { fill:rgba(224,202,70,.13); stroke:var(--night-gold); }
+.theme-night .sleep-compact-hover-column.is-empty { fill:rgba(238,234,203,.05); stroke:rgba(238,234,203,.4); }
 .theme-night .sleep-compact-average.wake,.theme-night .sleep-compact-line.wake { stroke:var(--night-text); }
 .theme-night .sleep-compact-band { fill:rgba(116,168,239,.2); }
 .theme-night .sleep-compact-band-excess { fill:var(--night-gold); opacity:.7; }
 .theme-night .sleep-compact-hover-span { stroke:var(--night-text); }
+.theme-night .sleep-compact-hover-empty-line { stroke:rgba(238,234,203,.52); }
 .theme-night .sleep-compact-hover-ring { fill:var(--night-surface); stroke:var(--night-gold); }
 .theme-night .sleep-compact-hover-point { stroke:#080806; }
 .theme-night .sleep-compact-hover-point.sleep { fill:#74a8ef; }
