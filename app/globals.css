@@ -336,7 +336,7 @@ html:has(.view-table),html:has(.view-calendar),html:has(.view-sleep .sleep-rhyth
 .view-sleep.app-shell:has(.sleep-rhythm-map:not(.is-expanded)) .sleep-rhythm-map { min-height:0; display:flex; flex-direction:column; }
 .view-sleep .sleep-rhythm-log { align-self:start; height:auto; }
 .view-sleep.app-shell:has(.sleep-rhythm-map:not(.is-expanded)) .sleep-rhythm-map>header,.view-sleep.app-shell:has(.sleep-rhythm-map:not(.is-expanded)) .sleep-rhythm-legend,.view-sleep.app-shell:has(.sleep-rhythm-map:not(.is-expanded)) .sleep-rhythm-axis,.view-sleep.app-shell:has(.sleep-rhythm-map:not(.is-expanded)) .sleep-rhythm-expand { flex-shrink:0; }
-.view-sleep.app-shell:has(.sleep-rhythm-map:not(.is-expanded)) .sleep-rhythm-expand { margin-bottom:22px; }
+.view-sleep.app-shell:has(.sleep-rhythm-map:not(.is-expanded)) .sleep-rhythm-expand { min-height:42px; margin-bottom:22px; }
 .view-sleep.app-shell:has(.sleep-rhythm-map:not(.is-expanded)) .sleep-rhythm-list { flex:1 1 auto; min-height:0; overflow:auto; }
 @media (max-width:1000px) {
   .view-table.app-shell { height:auto; max-height:none; display:block; overflow:visible; }
@@ -1863,6 +1863,11 @@ body:has(.game-menu.is-open),body:has(.game-menu.is-closing) { overflow:hidden; 
 .view-sleep.theme-night .sleep-rhythm-error span { color:#ff9b90; }
 .view-sleep.theme-night .sleep-rhythm-error p { color:var(--sleep-night-text); }
 @media (min-width:1001px) {
+  .view-sleep.app-shell:has(.sleep-rhythm-map.is-standard:not(.is-expanded)) .sleep-rhythm-map>header { padding:15px 20px 13px; }
+  .view-sleep.app-shell:has(.sleep-rhythm-map.is-standard:not(.is-expanded)) .sleep-rhythm-axis { margin-top:10px; margin-bottom:6px; }
+  .view-sleep.app-shell:has(.sleep-rhythm-map.is-standard:not(.is-expanded)) .sleep-rhythm-list { gap:2px; padding-bottom:10px; grid-auto-rows:minmax(45px,60px); }
+  .view-sleep.app-shell:has(.sleep-rhythm-map.is-standard:not(.is-expanded)) .sleep-rhythm-mean-layer { bottom:10px; }
+  .view-sleep.app-shell:has(.sleep-rhythm-map.is-standard:not(.is-expanded)) .sleep-rhythm-row { min-height:45px; padding:4px 5px; }
   html:has(.view-sleep .sleep-rhythm-map:not(.is-expanded)):has(.sleep-rhythm-error) { overflow:auto; scrollbar-gutter:auto; }
   .view-sleep.app-shell:has(.sleep-rhythm-map:not(.is-expanded)):has(.sleep-rhythm-error) { height:auto; max-height:none; display:block; overflow:visible; }
   .view-sleep.app-shell:has(.sleep-rhythm-map:not(.is-expanded)):has(.sleep-rhythm-error) .app-frame,.view-sleep.app-shell:has(.sleep-rhythm-map:not(.is-expanded)):has(.sleep-rhythm-error) .sleep-page { display:block; min-height:0; overflow:visible; }
