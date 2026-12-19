@@ -205,6 +205,14 @@ function inPeriod(value: string, period: CampaignPeriod) {
   return Boolean(date && +date >= +period.start && +date < +period.end);
 }
 
+function sleepDurationMinutes(record: SleepRecord) {
+  return Math.max(0, +new Date(record.wakeAt) - +new Date(record.sleepStartedAt)) / MINUTE_MS;
+}
+
+function averageSleepMinutes(records: SleepRecord[]) {
+  return records.length ? records.reduce((sum, record) => sum + sleepDurationMinutes(record), 0) / records.length : null;
+}
+
 function trackedInterval(task: DashboardTask, period: CampaignPeriod, now: Date) {
   const taskStart = validDate(task.startedAt);
   if (!taskStart || task.status === 'pending') return null;
@@ -367,7 +375,7 @@ function periodMetrics(period: CampaignPeriod, tasks: DashboardTask[], events: D
     tone.average = tone.minutes / tone.count;
   });
   const sleeps = sleepRecords.filter((record) => inPeriod(record.wakeAt, period));
-  const sleepAverage = sleeps.length ? sleeps.reduce((sum, record) => sum + Math.max(0, +new Date(record.wakeAt) - +new Date(record.sleepStartedAt)) / MINUTE_MS, 0) / sleeps.length : null;
+  const sleepAverage = averageSleepMinutes(sleeps);
   const activeDays = new Set(sleeps.map((record) => dateKey(new Date(record.wakeAt))));
   const trackedMinutes = trackedTasks.reduce((sum, task) => sum + intervalMinutes(task, period, now), 0);
   const learningMinutes = trackedTasks.filter((task) => LEARNING_TYPE_PATTERN.test(task.taskType)).reduce((sum, task) => sum + intervalMinutes(task, period, now), 0);
@@ -450,6 +458,36 @@ function buildLoadBuckets(period: CampaignPeriod, scale: DashboardCampaignScale,
     cursor = end;
   }
   return buckets;
+}
+
+function QuarterSleepRhythm({ buckets, records, average }: {
+  buckets: ReturnType<typeof buildLoadBuckets>;
+  records: SleepRecord[];
+  average: number | null;
+}) {
+  const weeks = buckets.map(({ start, end, key, label }) => {
+    const matching = records.filter((record) => {
+      const wake = +new Date(record.wakeAt);
+      return wake >= +start && wake < +end;
+    });
+    const minutes = averageSleepMinutes(matching);
+    const range = `${key}—${dateKey(new Date(+end - 1))}`;
+    const detail = minutes === null ? '无睡眠记录' : `周均睡眠 ${formatDuration(minutes)} · ${matching.length} 条记录`;
+    return { key, label, minutes, description: `${range}｜${detail}` };
+  });
+  const maxMinutes = Math.max(10 * 60, ...weeks.map(({ minutes }) => minutes ?? 0));
+
+  return <div className="sleep-rhythm-strip sleep-rhythm-quarter" style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}>
+    {average === null ? <span className="recovery-empty">NO REST RECORDS / 本周期暂无睡眠记录</span> : <>
+      {weeks.map(({ key, label, minutes, description }, index) => (
+        <div className="sleep-quarter-slot" key={key} role="img" aria-label={description} title={description}>
+          {minutes !== null && <i style={{ height: `${minutes / maxMinutes * 100}%` }} />}
+          {index % 4 === 0 && <span aria-hidden="true">{label}</span>}
+        </div>
+      ))}
+      <div className="sleep-quarter-reference" aria-hidden="true" style={{ '--sleep-quarter-average': `${(1 - average / maxMinutes) * 100}%` } as CSSProperties} />
+    </>}
+  </div>;
 }
 
 function PieChart({ title, segments, autoScrollLegend = false, doubleColumnLegend = false, onSegmentSelect }: {
@@ -738,13 +776,13 @@ export function LifeDashboard({ goalRadar, username, now, tasks, sleepRecords, d
     } satisfies OverviewCalendarDrilldownData;
   })();
   const sleepRhythm = useMemo(() => {
-    const durationFor = (record: SleepRecord) => Math.max(0, +new Date(record.wakeAt) - +new Date(record.sleepStartedAt)) / MINUTE_MS;
+    if (scale === 'quarter') return [];
     const dailyDurations = new Map<string, number[]>();
     sleepRecords.forEach((record) => {
       const wakeAt = validDate(record.wakeAt);
       if (!wakeAt) return;
       const key = dateKey(wakeAt);
-      dailyDurations.set(key, [...(dailyDurations.get(key) ?? []), durationFor(record)]);
+      dailyDurations.set(key, [...(dailyDurations.get(key) ?? []), sleepDurationMinutes(record)]);
     });
     return sleepRecords
       .filter((record) => inPeriod(record.wakeAt, period))
@@ -760,11 +798,11 @@ export function LifeDashboard({ goalRadar, username, now, tasks, sleepRecords, d
         }).filter((duration): duration is number => duration !== null);
         return {
           record,
-          minutes: durationFor(record),
+          minutes: sleepDurationMinutes(record),
           sma7: rollingDays.reduce((sum, duration) => sum + duration, 0) / rollingDays.length,
         };
       });
-  }, [period, sleepRecords]);
+  }, [period, scale, sleepRecords]);
   const sleepRhythmKey = sleepRhythm.map(({ record }) => record.id).join('|');
   const activeSleepSmaGeometry = sleepSmaGeometry?.sourceKey === sleepRhythmKey ? sleepSmaGeometry : null;
   const sleepSmaPointList = activeSleepSmaGeometry?.points.map((point) => `${point.x},${point.y}`).join(' ') ?? '';
@@ -1054,8 +1092,8 @@ export function LifeDashboard({ goalRadar, username, now, tasks, sleepRecords, d
       </section>
 
       <section className="recovery-panel">
-        <header><div><span>04 / REST ARCHIVE</span><h3>RECOVERY RHYTHM</h3></div></header>
-        <div className="sleep-rhythm-strip" ref={sleepRhythmRef}>
+        <header><div><span>04 / REST ARCHIVE</span><h3>RECOVERY RHYTHM</h3></div>{scale === 'quarter' && metrics.sleepAverage !== null && <div className="sleep-quarter-key"><span>周均睡眠</span><span>季度均值</span></div>}</header>
+        {scale === 'quarter' ? <QuarterSleepRhythm buckets={loadBuckets} records={sleepRecords} average={metrics.sleepAverage} /> : <div className="sleep-rhythm-strip" ref={sleepRhythmRef}>
           {!sleepRhythm.length && <span className="recovery-empty">NO REST RECORDS / 本周期暂无睡眠记录</span>}
           {sleepRhythm.map(({ record, minutes, sma7 }, index) => {
             const wakeAt = new Date(record.wakeAt);
@@ -1063,11 +1101,11 @@ export function LifeDashboard({ goalRadar, username, now, tasks, sleepRecords, d
             const previousWakeAt = index ? new Date(sleepRhythm[index - 1].record.wakeAt) : null;
             const duplicateDay = previousWakeAt ? dateKey(previousWakeAt) === dateKey(wakeAt) : false;
             const showLabel = !duplicateDay && (scale === 'week'
-              || (scale === 'quarter' ? index % 2 === 0 || index === sleepRhythm.length - 1 : wakeAt.getDate() === 1 || wakeAt.getDate() === 15 || index === 0 || index === sleepRhythm.length - 1));
+              || wakeAt.getDate() === 1 || wakeAt.getDate() === 15 || index === 0 || index === sleepRhythm.length - 1);
             return <i className="sleep-rhythm-bar" key={record.id} style={{ height: `${Math.min(100, minutes / (10 * 60) * 100)}%` }} data-axis-label={showLabel ? axisLabel : '·'} data-tooltip={`${dateKey(wakeAt)}｜睡眠 ${formatDuration(minutes)}｜7D SMA ${formatDuration(sma7)}`} />;
           })}
           {activeSleepSmaGeometry && <svg className="sleep-sma-overlay" style={{ left: activeSleepSmaGeometry.left, top: activeSleepSmaGeometry.top, width: activeSleepSmaGeometry.width, height: activeSleepSmaGeometry.height }} viewBox={`0 0 ${activeSleepSmaGeometry.width} ${activeSleepSmaGeometry.height}`} preserveAspectRatio="none" role="img" aria-label="睡眠时长 7 天简单移动平均">{activeSleepSmaGeometry.points.length > 1 && <><polyline className="sleep-sma-keyline" points={sleepSmaPointList} /><polyline className="sleep-sma-signal" points={sleepSmaPointList} /></>}{activeSleepSmaGeometry.points.map((point) => <circle key={point.id} cx={point.x} cy={point.y} r="3" />)}</svg>}
-        </div>
+        </div>}
         <footer><div className="recovery-footer-stats"><div><span>SLEEP AVG</span><strong>{metrics.sleepAverage === null ? '--' : formatDuration(metrics.sleepAverage)}</strong><small>{metrics.sleepCount} NIGHT RECORDS</small></div><div><span>ACTIVE DAYS</span><strong>{metrics.activeDays}<i>/{periodDays}</i></strong><small>{period.label}</small></div></div></footer>
       </section>
       </div>
