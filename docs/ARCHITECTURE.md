@@ -9,9 +9,9 @@ The browser renders a single-page React application. Vinext implements the Next.
 | Layer | Entry points | Responsibility |
 | --- | --- | --- |
 | Application | `app/page.tsx` | Task state, recurrence, view navigation, and planner interactions |
-| Feature UI | `app/components/` | Dashboard, signals, focus space, history, and supporting controls |
+| Feature UI | `app/components/` | Dashboard, signals, and supporting controls |
 | Browser transport | `app/lib/*-store.ts` | Typed HTTP requests to the local API |
-| Pure models | `app/lib/focus-model.ts`, `pending-divider.ts`, `study-atmosphere.ts` | Timing, ordering, eligibility, and presentation calculations |
+| Pure models | `app/lib/pending-divider.ts`, `dashboard-activity.ts` | Ordering and dashboard activity calculations |
 | Persistence | `scripts/local-db-server.mjs` | Validation, SQLite migrations, transactions, audit events, and conflict handling |
 | Presentation | `app/design-tokens.css`, feature styles, `app/brand.css` | Shared tokens, responsive layouts, motion, and wordmark geometry |
 
@@ -19,11 +19,11 @@ The browser renders a single-page React application. Vinext implements the Next.
 
 The planner reads and writes complete task/settings snapshots. Each write supplies the revision it was based on. A stale revision returns HTTP 409 with the current state rather than silently overwriting newer data. Task changes and their audit events commit in one SQLite transaction.
 
-Signals have a separate revision and atomic goals/messages writes. Focus uses revision-checked commands, request identifiers for retry deduplication, and an ownership token for presence and exit. Historical focus records capture task snapshots so later renames or deletions do not rewrite history.
+Signals have a separate revision and atomic goals/messages writes.
 
 SQLite uses WAL mode and `synchronous = FULL`. Schema migrations preserve existing data and record backups where required. The [data contract](DATA_ARCHITECTURE.md) describes the tables and lifecycle rules.
 
-Browser storage is not a second database. The guarded legacy import reads `localStorage` only when SQLite is uninitialized and removes imported keys only after confirmation from the API. `sessionStorage` retains navigation and temporary UI choices. Study weather stays in component state.
+Browser storage is not a second database. The guarded legacy import reads `localStorage` only when SQLite is uninitialized and removes imported keys only after confirmation from the API. `sessionStorage` retains navigation and temporary UI choices.
 
 ## Design choices and limits
 

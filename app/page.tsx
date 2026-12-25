@@ -3,9 +3,6 @@
 import { Fragment, FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { DiscardSignalDialog } from './components/DiscardSignalDialog';
 import { GoalRadar, SignalRoom, SignalTicker, useSignals } from './components/SignalRoom';
-import { LockinSettings } from './components/LockinChannel';
-import { LockinSpace } from './components/LockinSpace';
-import { eligibleFocusTasks } from './lib/focus-model';
 import { BrandLockup } from './components/BrandLockup';
 import { SleepCompactBand } from './components/SleepCompactBand';
 import { LifeDashboard, type DashboardCampaignScale, type DashboardTask } from './components/LifeDashboard';
@@ -1280,16 +1277,16 @@ function RichTextDescription({ value, onChange }: { value: string; onChange: (va
   </div><div ref={editorRef} className="rich-description-editor" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" data-placeholder="补充任务背景、完成标准或下一步…" onFocus={rememberSelection} onMouseDown={focusEmptyChecklistItem} onCopy={copyDescriptionText} onCut={(event) => copyDescriptionText(event, true)} onPaste={pastePlainText} onKeyDown={(event) => { continueChecklist(event); if (!event.defaultPrevented) deleteEmptyChecklistItem(event); }} onKeyUp={rememberSelection} onMouseUp={rememberSelection} onClick={(event) => { const target = event.target; if (target instanceof HTMLInputElement && target.type === 'checkbox') { target.toggleAttribute('checked', target.checked); onChange(editorRef.current?.innerHTML ?? ''); } }} onInput={() => { rememberSelection(); onChange(editorRef.current?.innerHTML ?? ''); }} /></div>;
 }
 
-function TaskCard({ task, color, now, dragging, landed, cutHidden, dividerDropEdge, onOpen, onStart, onLockin, onDragStart, onDragEnd, onDragOver, onDragLeave, onDrop }: {
+function TaskCard({ task, color, now, dragging, landed, cutHidden, dividerDropEdge, onOpen, onStart, onDragStart, onDragEnd, onDragOver, onDragLeave, onDrop }: {
   task: Task; color: TypeColor; now: Date; dragging: boolean; landed: boolean; cutHidden?: boolean; dividerDropEdge?: 'before' | 'after'; onOpen: () => void;
-  onStart: () => void; onLockin?: () => void;
+  onStart: () => void;
   onDragStart: (event: React.DragEvent<HTMLElement>) => void; onDragEnd: () => void;
   onDragOver: (event: React.DragEvent<HTMLElement>) => void; onDragLeave?: (event: React.DragEvent<HTMLElement>) => void; onDrop: (event: React.DragEvent<HTMLElement>) => void;
 }) {
   const countdowns = countdownSignals(task, now);
   const countdown = countdowns.find((signal) => signal.kind === 'start') ?? countdowns.sort(compareCountdownSignals)[0];
   const completedLate = task.status === 'completed' && Boolean(task.completedAt && task.dueAt && +new Date(task.completedAt) > +new Date(task.dueAt));
-  return <article className={`task-card status-${task.status} type-${color} priority-${task.priority} ${countdown ? `has-countdown countdown-${countdown.kind} signal-${countdown.urgency}` : ''} ${onLockin ? 'has-lockin-portal' : ''} ${dragging ? 'is-dragging' : ''} ${landed ? 'is-landed' : ''} ${cutHidden ? 'is-cut-hidden' : ''}`}
+  return <article className={`task-card status-${task.status} type-${color} priority-${task.priority} ${countdown ? `has-countdown countdown-${countdown.kind} signal-${countdown.urgency}` : ''} ${dragging ? 'is-dragging' : ''} ${landed ? 'is-landed' : ''} ${cutHidden ? 'is-cut-hidden' : ''}`}
     draggable tabIndex={0} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop} onClick={onOpen}
     onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onOpen(); } }}>
     {dividerDropEdge && <span className={`pending-divider-drop-preview is-${dividerDropEdge}`} aria-hidden="true" />}
@@ -1298,13 +1295,12 @@ function TaskCard({ task, color, now, dragging, landed, cutHidden, dividerDropEd
     <h3>{task.title}</h3>
     <p className={`card-description ${task.description ? '' : 'is-empty'}`} aria-hidden={task.description ? undefined : true}>{descriptionToText(task.description) || '\u00a0'}</p>
     {task.status === 'pending' && <span className="mission-state-signal pending-state-signal" aria-hidden="true">WAIT</span>}
-    {task.status === 'inProgress' && !onLockin && <span className="mission-state-signal" aria-hidden="true">LIVE</span>}
+    {task.status === 'inProgress' && <span className="mission-state-signal" aria-hidden="true">LIVE</span>}
     {task.status === 'completed' && <span className="mission-state-signal" aria-hidden="true">CLEAR</span>}
     {countdown && <div className={`card-countdown countdown-${countdown.kind} urgency-${countdown.urgency}`} aria-label={`${countdownSignalLabel(countdown)} ${countdownText(countdown.targetAt, now)}`}><div><span>{countdown.kind === 'start' ? '▶ START' : '⊘ DEADLINE'}</span><small>{countdown.kind === 'start' ? '行动窗口' : '禁忌时限'}</small></div><strong>{countdownText(countdown.targetAt, now)}</strong>{countdown.kind === 'start' ? <button type="button" aria-label={`开始任务：${task.title}`} onClick={(event) => { event.stopPropagation(); onStart(); }}>▶</button> : <i className="deadline-seal" aria-hidden="true" />}</div>}
-    {onLockin && <button type="button" className="mission-lockin-portal" aria-label={`进入专注空间：${task.title}`} onClick={(event) => { event.stopPropagation(); onLockin(); }} onPointerDown={(event) => event.stopPropagation()} draggable={false}><small>LIVE</small><strong>LOCK IN</strong><span aria-hidden="true">↗</span></button>}
     <div className="card-meta"><span>{task.taskType}</span>
       {task.status === 'pending' && <span className={task.dueAt && +new Date(task.dueAt) < +now ? 'is-overdue' : ''}>⌁ {task.dueAt ? formatTime(task.dueAt) : 'NO DEADLINE'}</span>}
-      {task.status === 'inProgress' && !onLockin && <span>▶ {formatTime(task.startedAt)}</span>}
+      {task.status === 'inProgress' && <span>▶ {formatTime(task.startedAt)}</span>}
       {task.status === 'completed' && <span className={completedLate ? 'is-overdue' : ''}>✓ {formatTime(task.completedAt)}</span>}
     </div><div className="compact-card-meta"><span>{task.taskType}</span>{task.status === 'completed'
       ? <span className={completedLate ? 'is-overdue' : ''}>✓ {formatTime(task.completedAt)}</span>
@@ -1407,7 +1403,6 @@ export default function Home() {
   const [signalDirty, setSignalDirty] = useState(false);
   const [pendingSignalView, setPendingSignalView] = useState<View | null>(null);
   const [view, setView] = useState<View>('dashboard');
-  const [lockinTaskId, setLockinTaskId] = useState<string | null>(null);
   const [viewRestored, setViewRestored] = useState(false);
   const [dashboardScale, setDashboardScale] = useState<DashboardCampaignScale>('week');
   const [dashboardPeriodId, setDashboardPeriodId] = useState('');
@@ -1485,11 +1480,10 @@ export default function Home() {
   const [cancellationRestoreBusyId, setCancellationRestoreBusyId] = useState<number | null>(null);
   const [repeaterDraggingId, setRepeaterDraggingId] = useState('');
   const missionTasks = useMemo(() => tasks.filter((task) => !task.isRecurrenceTemplate), [tasks]);
-  const taskTitles = useMemo(() => new Map(missionTasks.map((task) => [task.id, task.title])), [missionTasks]);
 
   useEffect(() => {
     const savedView = window.sessionStorage.getItem(VIEW_SESSION_KEY);
-    const restoredView = savedView === 'focus' ? 'board' : navItems.some((item) => item.id === savedView) ? savedView as View : navItems[0].id;
+    const restoredView = navItems.some((item) => item.id === savedView) ? savedView as View : navItems[0].id;
     const savedDashboardScale = window.sessionStorage.getItem(DASHBOARD_SCALE_SESSION_KEY);
     const restoredDashboardScale: DashboardCampaignScale = savedDashboardScale === 'month' || savedDashboardScale === 'quarter' ? savedDashboardScale : 'week';
     const restoredDashboardPeriodId = window.sessionStorage.getItem(DASHBOARD_PERIOD_SESSION_KEY) ?? '';
@@ -1745,14 +1739,14 @@ export default function Home() {
     }
     const changed = reminding.find((signal) => reminderBands.current.get(`${signal.task.id}:${signal.kind}`) !== signal.urgency);
     for (const signal of reminding) reminderBands.current.set(`${signal.task.id}:${signal.kind}`, signal.urgency);
-    if (!changed || changed.urgency === 'oneHour' || changed.urgency === 'halfHour' || lockinTaskId !== null) return;
+    if (!changed || changed.urgency === 'oneHour' || changed.urgency === 'halfHour') return;
     setImpact({
       title: countdownImpactTitle(changed),
       subtitle: `${changed.task.title} · ${countdownSignalLabel(changed)}`,
       tier: changed.urgency,
       origin: 'countdown',
     });
-  }, [clock, hydrated, missionTasks, view, lockinTaskId]);
+  }, [clock, hydrated, missionTasks, view]);
 
   const grouped = useMemo(() => boardMeta.reduce((result, board) => {
     const today = localDateKey(new Date());
@@ -2274,7 +2268,6 @@ export default function Home() {
     setToast('地点已添加');
   };
   const navigateTo = (nextView: View, onArrive?: () => void, discardApproved = false) => {
-    if (lockinTaskId) return;
     if (nextView !== view && signalDirty && !discardApproved) { setPendingSignalView(nextView); return; }
     setDayAgendaOpen(false);
     setDraft(null);
@@ -2551,7 +2544,6 @@ export default function Home() {
                   : undefined
               : pendingDividerCatch?.taskId === task.id ? (pendingDividerCatch.side === 'below' ? 'before' : 'after') : undefined}
             onStart={() => moveTask(task.id, 'inProgress')}
-            onLockin={eligibleFocusTasks([task]).length ? () => { setImpact(null); setLockinTaskId(task.id); } : undefined}
             onOpen={() => setDraft(task)} onDragStart={(event) => { setDraggingPendingDivider(false); setPendingDividerDropIndex(null); setPendingDividerCatch(null); setDraggingId(task.id); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', task.id); }} onDragEnd={() => { setDraggingId(''); setPendingDividerDropIndex(null); setPendingDividerCatch(null); setDropTarget(''); }}
             onDragOver={(event) => {
               if (draggingPendingDivider) {
@@ -2738,21 +2730,19 @@ export default function Home() {
             </div>
           </div>
         </section>
-        <LockinSettings taskTitles={taskTitles} />
       </div>
     </section>}
 
     <footer className="app-footer"><span>{activeNav.title}</span><i /><span>自动时间戳已开启</span><i /><span>本机自动保存</span></footer>
     </div>
 
-    {lockinTaskId && <LockinSpace key={lockinTaskId} taskId={lockinTaskId} onExit={() => setLockinTaskId(null)} beforeEnter={async () => { await new Promise((resolve) => window.setTimeout(resolve, 300)); await saveQueue.current; }} />}
-    {!lockinTaskId && <SignalTicker signals={signals} />}
+    <SignalTicker signals={signals} />
     {pendingSignalView && <DiscardSignalDialog onKeep={() => setPendingSignalView(null)} onDiscard={() => { setSignalDirty(false); navigateTo(pendingSignalView, undefined, true); setPendingSignalView(null); }} />}
     {cancellationRemovalTarget && <CancellationRemovalDialog event={cancellationRemovalTarget} busy={cancellationRemovalBusy} onCancel={() => setCancellationRemovalTarget(null)} onConfirm={() => void removeCancellationEvent()} />}
     {sleepAdditionTarget && <SleepRemovalDialog adding record={sleepAdditionTarget} busy={sleepSubmitting} error="" returnFocus={null} onCancel={() => setSleepAdditionTarget(null)} onConfirm={() => void saveSleepRecord(sleepAdditionTarget, true)} />}
     {sleepRemovalTarget && <SleepRemovalDialog record={sleepRemovalTarget} busy={sleepRemovalBusy} error={sleepRemovalError} returnFocus={sleepRemovalTrigger} onCancel={() => setSleepRemovalTarget(null)} onConfirm={() => void deleteSleepRecord()} />}
 
-    {impact && !lockinTaskId && <div className={`impact-feedback impact-${impact.tier ?? 'action'}`}><div className="impact-rays" /><span>{impact.title}</span><strong>{impact.subtitle}</strong></div>}
+    {impact && <div className={`impact-feedback impact-${impact.tier ?? 'action'}`}><div className="impact-rays" /><span>{impact.title}</span><strong>{impact.subtitle}</strong></div>}
 
     {dayAgendaOpen && <div className="modal-backdrop day-schedule-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target) setDayAgendaOpen(false); }}>
       <section className="day-schedule-modal" role="dialog" aria-modal="true" aria-labelledby="day-schedule-title">

@@ -9,7 +9,6 @@ All notable project changes will be documented in this file.
 - Life Command dashboard, sleep records, and task audit events
 - Restorable task snapshots in the DESIGN cancellation log
 - Signal Room goals, personal messages, and completed-goal trophy gallery
-- Task-linked Lockin focus space with rest controls, history, and simulated weather
 - Task-based Pending divider with persisted collapse state
 - English and Chinese project guides, synthetic-data previews, and architecture documentation
 - Unified test command and CI checks on Node.js 22.13 and 24
